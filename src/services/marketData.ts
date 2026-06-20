@@ -1,39 +1,27 @@
-export interface Amenity {
-  name: string;
-  type: string;
-  distance: number;
+export interface PricingRecord {
+  portal: string;
+  area_type: string;
+  rate?: string | null;
+  price_range: string;
+  evidence: string;
+  confidence: string;
+  source_url: string;
 }
 
-export interface EnrichedData {
-  employment_hubs: string;
-  road_connectivity: string;
-  amenities: string;
-  economic_growth: string;
-  demand_supply: string;
-  upcoming_infrastructure: string;
-  ongoing_projects: string;
-  extracted_rates: string;
-  comparable_evidence: string;
-  raw_urls_and_listings: string[];
-}
-
-export interface DataLakeData {
-  projectName: string;
+export interface PricingIntelligence {
+  project_name: string;
   location: string;
-  lat: number;
-  lon: number;
-  amenities: Amenity[];
-  enrichedData: EnrichedData;
+  openai_intelligence: PricingRecord[];
+  gemini_intelligence: PricingRecord[];
 }
 
 export interface AnalyzeResponse {
-  dataLake: DataLakeData;
-  summary: string;
+  data: PricingIntelligence;
   tokens_used: number;
   estimated_cost: number;
 }
 
-export async function analyzeMarketData(projectName: string, location: string): Promise<AnalyzeResponse> {
+export async function analyzeMarketData(projectName: string, location: string, propertyType: string): Promise<AnalyzeResponse> {
   // Call the local FastAPI backend
   const res = await fetch('http://localhost:8000/api/analyze', {
     method: 'POST',
@@ -42,7 +30,8 @@ export async function analyzeMarketData(projectName: string, location: string): 
     },
     body: JSON.stringify({
       projectName,
-      location
+      location,
+      propertyType
     })
   });
 

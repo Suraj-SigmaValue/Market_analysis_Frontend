@@ -3,18 +3,19 @@
 import React, { useState } from 'react';
 
 interface InputFormProps {
-  onSubmit: (projectName: string, location: string) => void;
+  onSubmit: (projectName: string, location: string, propertyType: string) => void;
   isLoading: boolean;
 }
 
 export default function InputForm({ onSubmit, isLoading }: InputFormProps) {
   const [projectName, setProjectName] = useState('');
   const [location, setLocation] = useState('');
+  const [propertyType, setPropertyType] = useState('flat');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (projectName.trim() && location.trim()) {
-      onSubmit(projectName, location);
+    if (projectName.trim() && location.trim() && propertyType.trim()) {
+      onSubmit(projectName, location, propertyType);
     }
   };
 
@@ -52,6 +53,23 @@ export default function InputForm({ onSubmit, isLoading }: InputFormProps) {
               placeholder="e.g. Gurgaon, Haryana"
               required
             />
+          </div>
+          <div className="flex-1 w-full relative">
+            <label htmlFor="propertyType" className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">
+              Property Type
+            </label>
+            <select
+              id="propertyType"
+              value={propertyType}
+              onChange={(e) => setPropertyType(e.target.value)}
+              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all appearance-none"
+            >
+              <option value="flat" className="bg-gray-900">Flat</option>
+              <option value="Shop" className="bg-gray-900">Shop</option>
+              <option value="office" className="bg-gray-900">Office</option>
+              <option value="villa" className="bg-gray-900">Villa</option>
+              <option value="plot" className="bg-gray-900">Plot</option>
+            </select>
           </div>
           <button
             type="submit"

@@ -3,31 +3,27 @@
 import { useState } from 'react';
 import InputForm from '@/components/InputForm';
 import DataLake from '@/components/DataLake';
-import Summary from '@/components/Summary';
-import { DataLakeData, analyzeMarketData } from '@/services/marketData';
+import { PricingIntelligence, analyzeMarketData } from '@/services/marketData';
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
-  const [dataLake, setDataLake] = useState<DataLakeData | null>(null);
-  const [summary, setSummary] = useState<string | null>(null);
+  const [dataLake, setDataLake] = useState<PricingIntelligence | null>(null);
   const [tokensUsed, setTokensUsed] = useState<number | null>(null);
   const [estimatedCost, setEstimatedCost] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const handleFormSubmit = async (projectName: string, location: string) => {
+  const handleFormSubmit = async (projectName: string, location: string, propertyType: string) => {
     try {
       setIsLoading(true);
       setError(null);
       setDataLake(null);
-      setSummary(null);
       setTokensUsed(null);
       setEstimatedCost(null);
 
       // Call the FastAPI backend
-      const response = await analyzeMarketData(projectName, location);
+      const response = await analyzeMarketData(projectName, location, propertyType);
       
-      setDataLake(response.dataLake);
-      setSummary(response.summary);
+      setDataLake(response.data);
       setTokensUsed(response.tokens_used);
       setEstimatedCost(response.estimated_cost);
 
@@ -51,13 +47,8 @@ export default function Home() {
           </div>
         )}
         
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 h-full">
-          <div className="flex-1">
-            <DataLake data={dataLake} isLoading={isLoading && !dataLake} tokensUsed={tokensUsed} estimatedCost={estimatedCost} />
-          </div>
-          <div className="flex-1">
-            <Summary summary={summary} isLoading={isLoading && !summary} />
-          </div>
+        <div className="h-full">
+          <DataLake data={dataLake} isLoading={isLoading && !dataLake} tokensUsed={tokensUsed} estimatedCost={estimatedCost} />
         </div>
       </main>
     </div>
