@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { PricingIntelligence, PricingRecord } from '../services/marketData';
+import DataWarehouse, { WarehouseResponse } from './DataWarehouse';
 
 interface DataLakeProps {
   data: PricingIntelligence | null;
@@ -32,9 +33,10 @@ function PricingTable({ title, records, projectName }: { title: string, records:
         <table className="w-full text-left text-sm text-gray-300">
           <thead className="bg-black/60 text-gray-400 text-xs uppercase tracking-wider">
             <tr>
+              <th className="px-6 py-4 font-medium min-w-[200px]">Subject Project Name</th>
               <th className="px-6 py-4 font-medium min-w-[150px]">Portal</th>
               <th className="px-6 py-4 font-medium min-w-[120px]">Area Type</th>
-              <th className="px-6 py-4 font-medium min-w-[140px]">Rate (₹/sq ft)</th>
+              <th className="px-6 py-4 font-medium min-w-[140px]">Price range per sqft</th>
               <th className="px-6 py-4 font-medium">Remarks</th>
             </tr>
           </thead>
@@ -43,6 +45,9 @@ function PricingTable({ title, records, projectName }: { title: string, records:
               const domain = getDomainFromUrl(record.source_url);
               return (
                 <tr key={index} className="hover:bg-white/5 transition-colors">
+                  <td className="px-6 py-5 align-top">
+                    <span className="text-gray-200">{projectName}</span>
+                  </td>
                   <td className="px-6 py-5 align-top">
                     <span className="text-gray-200">{record.portal}</span>
                   </td>
@@ -71,7 +76,7 @@ function PricingTable({ title, records, projectName }: { title: string, records:
             })}
             {records.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-6 py-12 text-center text-gray-500">
+                <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
                   No pricing intelligence could be extracted.
                 </td>
               </tr>
@@ -84,6 +89,39 @@ function PricingTable({ title, records, projectName }: { title: string, records:
 }
 
 export default function DataLake({ data, isLoading, tokensUsed, estimatedCost }: DataLakeProps) {
+  const [isVetting, setIsVetting] = useState(false);
+  const [warehouseData, setWarehouseData] = useState<WarehouseResponse | null>(null);
+  const [vettingError, setVettingError] = useState<string | null>(null);
+
+  const handleCreateWarehouse = async () => {
+    try {
+      setIsVetting(true);
+      setVettingError(null);
+      
+      const res = await fetch('http://localhost:8000/api/create_warehouse', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+      });
+      
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.detail || 'Failed to create data warehouse');
+      }
+      
+      const finalData = await res.json();
+      setWarehouseData(finalData);
+    } catch (err: any) {
+      console.error(err);
+      setVettingError(err.message);
+    } finally {
+      setIsVetting(false);
+    }
+  };
+
+  // We removed the early return for warehouseData to render it below instead.
   if (isLoading) {
     return (
       <div className="bg-white/5 border border-white/10 rounded-2xl p-6 h-full flex flex-col items-center justify-center min-h-[500px]">
@@ -113,9 +151,11 @@ export default function DataLake({ data, isLoading, tokensUsed, estimatedCost }:
   }
 
   const totalSources = data.openai_intelligence.length + data.gemini_intelligence.length;
+  const cumulativeTokens = (tokensUsed || 0) + (warehouseData?.tokens_used || 0);
 
   return (
-    <div className="bg-[#0f0f0f] border border-white/10 rounded-2xl flex flex-col h-full max-h-[800px] overflow-hidden shadow-2xl relative">
+    <div className="flex flex-col gap-8 h-full">
+      <div className="bg-[#0f0f0f] border border-white/10 rounded-2xl flex flex-col h-full max-h-[800px] overflow-hidden shadow-2xl relative shrink-0">
       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-cyan-400"></div>
       <div className="p-6 border-b border-white/10 flex justify-between items-center bg-white/5 backdrop-blur-sm">
         <h2 className="text-xl font-bold text-white flex items-center gap-2">
@@ -127,10 +167,36 @@ export default function DataLake({ data, isLoading, tokensUsed, estimatedCost }:
         </span>
       </div>
       
-      {(tokensUsed !== undefined && tokensUsed !== null) && (
+      {vettingError && (
+        <div className="bg-red-500/10 px-6 py-3 border-b border-red-500/20 text-sm text-red-400">
+          Error: {vettingError}
+        </div>
+      )}
+
+      <div className="bg-black/40 px-6 py-4 border-b border-white/10 flex justify-between items-center">
+        <p className="text-sm text-gray-400">Data is currently in raw Lake state. Review and vet before warehouse promotion.</p>
+        <button
+          onClick={handleCreateWarehouse}
+          disabled={isVetting}
+          className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-medium text-sm transition-colors disabled:opacity-50 flex items-center gap-2"
+        >
+          {isVetting ? (
+            <>
+              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+              Processing Outliers & Summarizing...
+            </>
+          ) : (
+            'Create Data Warehouse'
+          )}
+        </button>
+      </div>
+      
+      {(cumulativeTokens > 0) && (
         <div className="bg-gray-900/50 px-6 py-2 border-b border-white/5 flex justify-between text-xs text-gray-400 font-mono">
-          <span>OpenAI Tokens: <span className="text-blue-400">{tokensUsed}</span></span>
-          <span>OpenAI Cost: <span className="text-green-400">${estimatedCost?.toFixed(4)}</span></span>
+          <span>Cumulative Tokens Used: <span className="text-blue-400">{cumulativeTokens}</span></span>
+          {estimatedCost !== null && estimatedCost !== undefined && (
+            <span>OpenAI Data Lake Cost: <span className="text-green-400">${estimatedCost.toFixed(4)}</span></span>
+          )}
         </div>
       )}
 
@@ -142,11 +208,18 @@ export default function DataLake({ data, isLoading, tokensUsed, estimatedCost }:
         />
         
         <PricingTable 
-          title="Gemini Search Results" 
+          title="Groq Search Results" 
           records={data.gemini_intelligence} 
           projectName={data.project_name} 
         />
       </div>
+      </div>
+
+      {warehouseData && (
+        <div className="shrink-0" id="data-warehouse-section">
+          <DataWarehouse data={warehouseData} projectName={data.project_name} onBack={() => setWarehouseData(null)} />
+        </div>
+      )}
     </div>
   );
 }

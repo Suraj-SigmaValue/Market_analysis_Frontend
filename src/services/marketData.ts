@@ -6,6 +6,8 @@ export interface PricingRecord {
   evidence: string;
   confidence: string;
   source_url: string;
+  website_authenticity_score?: number;
+  website_authenticity_category?: string;
 }
 
 export interface PricingIntelligence {
